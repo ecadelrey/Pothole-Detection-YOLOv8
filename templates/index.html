@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Deteksi Jalan Berlubang Berbasis AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            /* Tema Industri Berwarna & Kontras Tinggi */
+            --bg-page: #EDF2F7;       /* Biru-abu-abu muda lembut */
+            --card-bg: #FFFFFF;
+            --road-dark: #1A202C;     /* Hitam Aspal Pekat untuk teks utama */
+            --hazard-yellow: #FBBF24; /* Kuning Peringatan Terang */
+            --cone-orange: #F97316;   /* Oranye Konstruksi */
+            --ai-neon: #06B6D4;       /* Sian AI Pintar */
+            --text-muted: #4A5568;    /* Abu-abu sedang untuk deskripsi */
+            --border-road: #CBD5E0;   /* Batas yang jelas */
+            --nav-bg: rgba(255, 255, 255, 0.97);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            background-image: 
+                linear-gradient(90deg, rgba(26, 32, 44, 0.02) 1px, transparent 1px),
+                linear-gradient(rgba(26, 32, 44, 0.02) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--road-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-size: 14px; 
+        }
+
+        /* ----------------------------------------- */
+        /* STICKY NAVBAR (TERKUNCI DI ATAS)          */
+        /* ----------------------------------------- */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px; 
+            background: var(--nav-bg);
+            backdrop-filter: blur(12px);
+            border-bottom: 3px solid var(--border-road);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+
+        .nav-logo {
+            font-size: 1.15rem; 
+            font-weight: 800;
+            color: var(--road-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .nav-logo i {
+            color: var(--cone-orange);
+            font-size: 1.3rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-weight: 700;
+            font-size: 0.85rem; 
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            background: transparent;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            background-color: var(--cone-orange) !important;
+            color: white !important;
+        }
+
+        .live-monitor {
+            font-size: 0.75rem; 
+            font-weight: 800;
+            background: #CFFAFE; 
+            color: #0E7490;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 2px solid #A5F3FC;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* ----------------------------------------- */
+        /* KONTAINER TENGAH YANG DAPAT DI-SCROLL     */
+        /* ----------------------------------------- */
+        .main-content {
+            margin-top: 60px; 
+            margin-bottom: 55px; 
+            flex: 1;
+            padding: 40px 20px;
+            width: 100%;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        .section-wrapper {
+            scroll-margin-top: 80px;
+            padding-bottom: 4vh; 
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 35px; 
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(26, 32, 44, 0.05);
+            border: 1px solid var(--border-road);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: repeating-linear-gradient(
+                -45deg,
+                var(--hazard-yellow),
+                var(--hazard-yellow) 12px,
+                #111 12px,
+                #111 24px
+            );
+        }
+
+        .section-header {
+            font-size: 1.4rem; 
+            font-weight: 800;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--road-dark);
+            border-bottom: 2px dashed var(--border-road);
+            padding-bottom: 10px;
+        }
+
+        /* BAGIAN BERANDA */
+        .hero-banner {
+            text-align: center;
+            padding: 10px 0 20px 0;
+        }
+        .hero-banner h1 {
+            font-size: 2rem; 
+            font-weight: 800;
+            color: var(--road-dark);
+            margin-bottom: 12px;
+            letter-spacing: -0.01em;
+        }
+        .hero-banner h1 span { color: var(--cone-orange); }
+        .hero-banner p {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.95rem; 
+            line-height: 1.6;
+            max-width: 750px;
+            margin: 0 auto 25px auto;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .info-card {
+            background: #F7FAFC;
+            padding: 20px;
+            border-radius: 14px;
+            border: 1px solid var(--border-road);
+            text-align: center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .info-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.04);
+            border-color: var(--cone-orange);
+        }
+        .info-card i {
+            font-size: 1.8rem; 
+            color: var(--cone-orange);
+            margin-bottom: 12px;
+            display: block;
+        }
+        .info-card h4 {
+            font-size: 0.95rem; 
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: var(--road-dark);
+        }
+        .info-card p {
+            font-size: 0.85rem; 
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* BAGIAN DETEKSI */
+        .upload-zone {
+            border: 3px dashed rgba(234, 179, 8, 0.8);
+            padding: 35px 20px;
+            border-radius: 14px;
+            background: rgba(254, 240, 138, 0.15); 
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            margin-bottom: 25px;
+            position: relative;
+        }
+        .upload-zone:hover {
+            border-color: var(--cone-orange);
+            background: rgba(254, 240, 138, 0.25);
+        }
+        .upload-zone i {
+            font-size: 3rem; 
+            color: var(--cone-orange);
+            margin-bottom: 12px;
+            display: block;
+        }
+        .upload-zone p {
+            font-size: 1rem; 
+            font-weight: 800;
+            margin-bottom: 6px;
+            color: var(--road-dark);
+        }
+        .upload-zone span {
+            font-size: 0.8rem; 
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+        .file-input {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .file-input-visible-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid var(--border-road);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--road-dark);
+            font-weight: 700;
+            position: relative;
+            z-index: 5; 
+            max-width: 90%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .file-input-visible-btn.file-selected {
+            background: #ECFDF5;
+            color: #047857;
+            border-color: #10B981;
+        }
+
+        .btn-submit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 260px;
+            padding: 14px 28px;
+            font-size: 0.9rem; 
+            font-weight: 800;
+            background: var(--cone-orange);
+            border: none;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            box-shadow: 0 4px 15px rgba(249, 115, 22, 0.25);
+            margin-bottom: 25px;
+        }
+        .btn-submit:hover {
+            background: #cc4e0a;
+            transform: translateY(-2px);
+        }
+
+        .grid-results {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-top: 10px;
+            margin-bottom: 25px;
+        }
+        .result-box {
+            background: #F7FAFC;
+            padding: 20px;
+            border-radius: 14px;
+            border: 1px solid var(--border-road);
+        }
+        .result-box h2 {
+            font-size: 0.95rem; 
+            font-weight: 800;
+            margin-bottom: 15px;
+            text-align: center;
+            color: var(--road-dark);
+        }
+        .media-viewer {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #E2E8F0; 
+            display: flex;
+            aspect-ratio: 16 / 10;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-road);
+        }
+        img, video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .radar-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            background: #1A202C;
+            border-radius: 14px;
+            padding: 20px;
+            border-left: 5px solid var(--hazard-yellow);
+        }
+        .radar-icon {
+            font-size: 2.2rem;
+            color: var(--ai-neon);
+            animation: pulse 1.5s infinite alternate;
+        }
+        .radar-info-text h5 {
+            color: #FFF;
+            font-size: 1rem;
+            margin-bottom: 2px;
+        }
+        .radar-info-text p {
+            color: #A0AEC0;
+            font-size: 0.85rem;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.6; }
+            100% { transform: scale(1.1); opacity: 1; }
+        }
+
+        /* BAGIAN TENTANG (PROFIL PENGEMBANG) */
+        .profile-card {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            background: #F7FAFC;
+            padding: 25px;
+            border-radius: 16px;
+            border: 1px solid var(--border-road);
+        }
+        .profile-avatar {
+            width: 100px; 
+            height: 100px;
+            border-radius: 50%;
+            background: var(--border-road);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: var(--text-muted);
+            border: 4px solid var(--hazard-yellow);
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .profile-details h3 {
+            font-size: 1.2rem; 
+            font-weight: 800;
+            color: var(--road-dark);
+            margin-bottom: 4px;
+        }
+        .profile-details .role-title {
+            font-size: 0.8rem;
+            color: var(--ai-neon);
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .profile-details .bio-text {
+            font-size: 0.85rem; 
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        /* ANIMASI LOADING OVERLAY */
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.98);
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .road-loader {
+            width: 220px; height: 10px; background: #374151;
+            border-radius: 5px; position: relative; margin-bottom: 20px; overflow: hidden;
+            border: 1px solid #232933;
+        }
+        .road-loader::after {
+            content: ""; position: absolute; width: 100%; height: 2px; top: 50%;
+            transform: translateY(-50%); background: linear-gradient(90deg, #fff 50%, transparent 50%);
+            background-size: 25px 100%; animation: road-move 0.4s linear infinite;
+        }
+        @keyframes road-move {
+            0% { background-position: 0 0; } 100% { background-position: -25px 0; }
+        }
+        .pothole-hit-anim {
+            font-size: 2rem; color: var(--cone-orange); position: absolute;
+            bottom: 12px; left: 42%; animation: tire-shake 0.3s ease-in-out infinite alternate, tire-jump 1.1s ease-in-out infinite;
+        }
+        @keyframes tire-shake { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
+        @keyframes tire-jump { 0%, 100% { bottom: 12px; } 45% { bottom: 12px; } 50% { bottom: 25px; transform: rotate(-10deg); } 60% { bottom: 12px; transform: rotate(5deg); } }
+        
+        .loading-main-text { font-weight: 800; color: var(--road-dark); font-size: 1rem; }
+
+        /* FIXED FOOTER (TERKUNCI DI BAWAH) */
+        .fixed-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 55px; 
+            background: var(--card-bg);
+            border-top: 2px solid var(--border-road);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 30px;
+            z-index: 1000;
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.02);
+        }
+
+        .fixed-footer p {
+            font-size: 0.8rem; 
+            color: var(--text-muted);
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .footer-icons {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .footer-icons a {
+            color: var(--text-muted);
+            font-size: 1rem;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .footer-icons a:hover { color: var(--cone-orange); }
+
+        /* Desain Responsif Modifikasi */
+        @media(max-width: 768px) {
+            .navbar { padding: 0 15px; }
+            .nav-logo { font-size: 1rem; gap: 6px; }
+            
+            /* Sembunyikan teks menu di HP agar menyisakan ikon saja */
+            .nav-links a { 
+                padding: 10px 14px; 
+                font-size: 1rem; 
+                gap: 0;
+            }
+            .nav-links a span {
+                display: none;
+            }
+            
+            .live-monitor { display: none; }
+            .fixed-footer { padding: 0 15px; }
+            .fixed-footer .footer-icons { display: none; }
+            .main-content { padding: 20px 10px; margin-bottom: 65px; }
+            .card { padding: 25px 15px; }
+            .cards-grid, .grid-results { grid-template-columns: 1fr; gap: 15px; }
+            .profile-card { flex-direction: column; text-align: center; gap: 15px; }
+            .hero-banner h1 { font-size: 1.6rem; }
+            .hero-banner p { font-size: 0.85rem; }
+            .radar-container { flex-direction: column; text-align: center; }
+            .section-wrapper { scroll-margin-top: 90px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="nav-logo">
+            <i class="fa-solid fa-car-burst"></i> SIDELA
+        </div>
+        <ul class="nav-links">
+            <li><a href="#home-section" class="nav-item active"><i class="fa-solid fa-house"></i> <span>Beranda</span></a></li>
+            <li><a href="#detection-section" class="nav-item"><i class="fa-solid fa-brain"></i> <span>Deteksi</span></a></li>
+            <li><a href="#about-section" class="nav-item"><i class="fa-solid fa-address-card"></i> <span>Tentang</span></a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            
+            <section id="home-section" class="section-wrapper">
+                <div class="card">
+                    <div class="hero-banner">
+                        <h1>Sistem Deteksi <span> Lubang Jalan</span></h1>
+                        <p>Selamat datang di SIDELA (Sistem Deteksi Lubang Jalan), sebuah platform yang dirancang untuk membantu mendeteksi lubang pada permukaan jalan secara otomatis. Dengan memanfaatkan teknologi Deep Learning, SIDELA mampu menganalisis gambar maupun video dan mengidentifikasi kerusakan jalan dengan cepat serta akurat.</p>
+                    </div>
+
+                    <div class="cards-grid">
+                        <div class="info-card">
+                            <i class="fa-solid fa-upload"></i>
+                            <h4>Unggah Gambar atau Video</h4>
+                            <p>Unggah gambar atau video kondisi jalan yang ingin diperiksa. SIDELA mendukung beberapa format file sehingga proses deteksi menjadi lebih mudah.</p>
+                        </div>
+
+                        <div class="info-card">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <h4>Deteksi Lubang Jalan</h4>
+                            <p>SIDELA menganalisis gambar atau video menggunakan metode YOLOv8 untuk mendeteksi dan menandai area yang merupakan lubang jalan.</p>
+                        </div>
+
+                        <div class="info-card">
+                            <i class="fa-solid fa-square-check"></i>
+                            <h4>Lihat Hasil Deteksi</h4>
+                            <p>Hasil deteksi ditampilkan dengan penanda pada area yang teridentifikasi sebagai lubang jalan sehingga mudah untuk diamati.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="detection-section" class="section-wrapper">
+                <div class="card">
+                    
+                    <div class="loading-overlay" id="loadingOverlay">
+                        <div style="position: relative; height: 60px; width: 220px;">
+                            <i class="fa-solid fa-car-burst pothole-hit-anim"></i>
+                        </div>
+                        <div class="road-loader"></div>
+                        <div class="loading-main-text">Menganalisis Lubang Jalan...</div>
+                    </div>
+
+                    <div class="section-header">
+                        <i class="fa-solid fa-location-crosshairs" style="color: var(--cone-orange);"></i> Mesin Deteksi
+                    </div>
+
+                    <form id="potholeForm" method="POST" enctype="multipart/form-data" style="text-align: center;">
+                        <div class="upload-zone">
+                            <i class="fa-solid fa-traffic-cone"></i>
+                            <p>Silakan Unggah Gambar atau Video Lubang Jalan</p>
+                            <span>Format yang Didukung: JPG, JPEG, PNG, MP4</span>
+                            
+                            <div class="file-input-visible-btn" id="fileBtnText">Pilih Berkas</div>
+                            
+                            <input type="file" id="fileInput" name="file" class="file-input" accept=".jpg, .jpeg, .png, .mp4" required>
+                        </div>
+                        
+                        <button type="submit" class="btn-submit">
+                            <i class="fa-solid fa-person-digging"></i> Mulai Deteksi
+                        </button>
+                    </form>
+
+                    {% if input_file %}
+                    <div class="grid-results">
+                        <div class="result-box">
+                            <h2><i class="fa-solid fa-camera-retro" style="color: var(--ai-neon);"></i> Data Sumber</h2>
+                            <div class="media-viewer">
+                                {% if filetype=="image" %}
+                                    <img src="/static/uploads/{{input_file}}" alt="Gambar Sumber Jalan">
+                                {% else %}
+                                    <video controls autoplay muted loop>
+                                        <source src="/static/uploads/{{input_file}}">
+                                    </video>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="result-box">
+                            <h2><i class="fa-solid fa-square-poll-vertical" style="color: var(--cone-orange);"></i> Hasil</h2>
+                            <div class="media-viewer">
+                                {% if filetype=="image" %}
+                                    <img src="/static/results/{{output_file}}?v={{ range(1,99999)|random }}" alt="Gambar Hasil Deteksi">
+                                {% else %}
+                                    <video controls autoplay muted playsinline preload="auto" loop>
+                                        <source src="/static/results/{{output_file}}?v={{ range(1,99999)|random }}" type="video/mp4">
+                                        Browser Anda tidak mendukung video HTML5.
+                                    </video>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                </div>
+            </section>
+
+            <section id="about-section" class="section-wrapper">
+                <div class="card">
+                    <div class="section-header">
+                        <i class="fa-solid fa-helmet-safety" style="color: var(--hazard-yellow);"></i> Profil Pengembang
+                    </div>
+
+                    <div class="profile-card">
+                        <div class="profile-avatar">
+                            <i class="fa-solid fa-user-gear"></i>
+                        </div>
+                        <div class="profile-details">
+                            <h3>Tesalonika</h3>
+                            <div class="role-title">Software Engineer (Soon)</div>
+                            <p class="bio-text">Hai! 👋 Saya adalah mahasiswa Politeknik Caltex Riau yang mengembangkan SIDELA sebagai proyek Computer Vision. Melalui website ini, pengguna cukup mengunggah gambar atau video jalan, lalu sistem akan mendeteksi bagian yang merupakan lubang jalan menggunakan metode YOLOv8. Semoga SIDELA bisa membantu melihat lubang di jalan lebih cepat... karena kalau lubang di hati, itu di luar kemampuan sistem.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <footer class="fixed-footer">
+        <p>&copy; 2026 SIDELA. Hak Cipta Dilindungi Undang-Undang.</p>
+    </footer>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const fileBtnText = document.getElementById('fileBtnText');
+        const mainContent = window; // Ganti observer dan scroll ke objek window global agar lebih lancar di HP
+        const sections = document.querySelectorAll('.section-wrapper');
+        const navLinks = document.querySelectorAll('.nav-links a');
+
+        // PENGATUR TAMPILAN NAMA BERKAS YANG DIPILIH
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files.length > 0) {
+                const fileName = this.files[0].name;
+                fileBtnText.textContent = "✓ " + fileName;
+                fileBtnText.classList.add('file-selected');
+            } else {
+                fileBtnText.textContent = "Pilih Berkas";
+                fileBtnText.classList.remove('file-selected');
+            }
+        });
+
+        // MENAMPILKAN LAYAR LOADING SAAT FORM DIKIRIM
+        document.getElementById('potholeForm').addEventListener('submit', function(e) {
+            if(fileInput.files.length > 0) {
+                document.getElementById('loadingOverlay').style.display = 'flex';
+            }
+        });
+
+        // SMOOTH SCROLL UNTUK WINDOW GLOBAL
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetSection = document.querySelector(targetId);
+                
+                if (targetSection) {
+                    const targetScrollTop = targetSection.getBoundingClientRect().top + window.scrollY - 75;
+                    window.scrollTo({
+                        top: targetScrollTop,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // HIGHLIGHT NAVBAR MENGGUNAKAN INTERSECTION OBSERVER GLOBAL
+        const observerOptions = {
+            root: null,
+            rootMargin: '-30% 0px -50% 0px', 
+            threshold: 0
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.getAttribute('id');
+                    
+                    navLinks.forEach(link => {
+                        if (link.getAttribute('href') === `#${id}`) {
+                            link.classList.add('active');
+                        } else {
+                            link.classList.remove('active');
+                        }
+                    });
+                }
+            });
+        }, observerOptions);
+
+        sections.forEach(section => observer.observe(section));
+    </script>
+
+</body>
+</html>
